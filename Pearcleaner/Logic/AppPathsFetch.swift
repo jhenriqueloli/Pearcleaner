@@ -28,7 +28,7 @@ class AppPathFinder {
     private var appInfo: AppInfo
     private var locations: Locations
     private var containerCollection: [URL] = []
-    private let collectionAccessQueue = DispatchQueue(label: "com.alienator88.Pearcleaner.appPathFinder.collectionAccess")
+    private let collectionLock = NSLock()
     @AppStorage("settings.general.searchSensitivity") private var sensitivityLevel: SearchSensitivityLevel = .strict
     @AppStorage("settings.general.searchTextContent") private var searchTextContent: Bool = false
 
@@ -245,8 +245,10 @@ class AppPathFinder {
                 }
             }
 
-            collectionAccessQueue.sync {
+            if !localResults.isEmpty {
+                collectionLock.lock()
                 collectionSet.formUnion(localResults)
+                collectionLock.unlock()
             }
 
             // Recursively search subdirectories if we haven't reached max depth
@@ -258,21 +260,19 @@ class AppPathFinder {
         }
     }
 
-    // Asynchronous collection for GUI usage
+    // Asynchronous collection for GUI usage.
+    // concurrentPerform fans out across cores using GCD's worker pool — no DispatchGroup bookkeeping
+    // and the caller's thread does useful work instead of blocking on .wait().
     private func collectLocations() {
-        let dispatchGroup = DispatchGroup()
-        for location in self.locations.apps.paths {
-            dispatchGroup.enter()
-            DispatchQueue.global(qos: .userInitiated).async {
-                // Use depth=2 for Library directories to find files in vendor subdirectories
-                // Example: /Library/Objective-See/LuLu, ~/Library/Microsoft/Edge
-                let isLibRoot = self.isLibraryDirectory(location)
-                let maxDepth = isLibRoot ? 2 : 1
-                self.processLocation(location, currentDepth: 0, maxDepth: maxDepth, isLibraryRootSearch: isLibRoot)
-                dispatchGroup.leave()
-            }
+        let paths = self.locations.apps.paths
+        DispatchQueue.concurrentPerform(iterations: paths.count) { index in
+            let location = paths[index]
+            // Use depth=2 for Library directories to find files in vendor subdirectories
+            // Example: /Library/Objective-See/LuLu, ~/Library/Microsoft/Edge
+            let isLibRoot = self.isLibraryDirectory(location)
+            let maxDepth = isLibRoot ? 2 : 1
+            self.processLocation(location, currentDepth: 0, maxDepth: maxDepth, isLibraryRootSearch: isLibRoot)
         }
-        dispatchGroup.wait()
     }
 
     // Synchronous collection for CLI usage
@@ -291,15 +291,10 @@ class AppPathFinder {
         return location == "\(home)/Library" || location == "/Library"
     }
 
-    // Skip items based on conditions and membership in collectionSet
+    // Skip items based on conditions.
+    // Note: we intentionally do NOT check collectionSet membership here.
+    // formUnion at merge time handles dedup; per-item lock contention was a hot path.
     private func shouldSkipItem(_ normalizedItemName: String, at scannedItemURL: URL) -> Bool {
-        var containsItem = false
-        collectionAccessQueue.sync {
-            containsItem = self.collectionSet.contains(scannedItemURL)
-        }
-        if containsItem {
-            return true
-        }
         for skipCondition in skipConditions {
             // Check path-based exclusions first
             for skipPath in skipCondition.skipPaths {
@@ -628,9 +623,10 @@ class AppPathFinder {
             let outliers = self.handleOutliers()
             let outliersEx = self.handleOutliers(include: false)
             var tempCollection: [URL] = []
-            self.collectionAccessQueue.sync {
-                tempCollection = Array(self.collectionSet)
-            }
+            self.collectionLock.lock()
+            tempCollection = Array(self.collectionSet)
+            let collectionSnapshot = self.collectionSet
+            self.collectionLock.unlock()
 
             Task { @MainActor in
                 GlobalConsoleManager.shared.appendOutput("Found \(tempCollection.count) files from manual search\n", source: CurrentPage.applications.title)
@@ -644,7 +640,7 @@ class AppPathFinder {
                 GlobalConsoleManager.shared.appendOutput("Running Spotlight supplemental search...\n", source: CurrentPage.applications.title)
             }
             let spotlightResults = self.spotlightSupplementalPaths()
-            let spotlightOnly = spotlightResults.filter { !self.collectionSet.contains($0) }
+            let spotlightOnly = spotlightResults.filter { !collectionSnapshot.contains($0) }
 
             if spotlightOnly.count > 0 {
                 Task { @MainActor in
@@ -691,14 +687,15 @@ class AppPathFinder {
         let outliers = handleOutliers()
         let outliersEx = handleOutliers(include: false)
         var tempCollection: [URL] = []
-        self.collectionAccessQueue.sync {
-            tempCollection = Array(self.collectionSet)
-        }
+        self.collectionLock.lock()
+        tempCollection = Array(self.collectionSet)
+        let collectionSnapshot = self.collectionSet
+        self.collectionLock.unlock()
         tempCollection.append(contentsOf: self.containerCollection)
         tempCollection.append(contentsOf: outliers)
         // Insert spotlight results before sorting and filtering
         let spotlightResults = self.spotlightSupplementalPaths()
-        let spotlightOnly = spotlightResults.filter { !self.collectionSet.contains($0) }
+        let spotlightOnly = spotlightResults.filter { !collectionSnapshot.contains($0) }
         //        printOS("Spotlight index found: \(spotlightOnly.count)")
         tempCollection.append(contentsOf: spotlightOnly)
 

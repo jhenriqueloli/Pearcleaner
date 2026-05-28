@@ -1609,6 +1609,15 @@ struct PathLibrary {
                 "~/Library/Logs/AndroidStudio/",
                 "~/Library/Caches/Google/AndroidStudio*/"
             ]),
+            PathEnv(name: "asdf", paths: [
+                "~/.asdf/installs/",
+                "~/.asdf/downloads/",
+                "~/.asdf/plugins/"
+            ]),
+            PathEnv(name: "Bun", paths: [
+                "~/.bun/install/cache/",
+                "~/.bun/install/global/"
+            ]),
             PathEnv(name: "Cargo", paths: [
                 "~/.cargo/",
                 "~/.cargo/git/",
@@ -1647,6 +1656,25 @@ struct PathLibrary {
             PathEnv(name: "Deno", paths: [
                 "~/Library/Caches/deno"
             ]),
+            PathEnv(name: "Docker", paths: [
+                "~/Library/Containers/com.docker.docker/Data/vms/",
+                "~/Library/Containers/com.docker.docker/Data/log/",
+                "~/Library/Group Containers/group.com.docker/",
+                "~/.docker/buildx/",
+                "~/.docker/scout/",
+                "~/.docker/contexts/"
+            ]),
+            PathEnv(name: ".NET", paths: [
+                "~/.nuget/packages/",
+                "~/.dotnet/",
+                "~/.local/share/NuGet/",
+                "~/Library/Caches/NuGet/"
+            ]),
+            PathEnv(name: "Flutter", paths: [
+                "~/.flutter/",
+                "~/development/flutter/.pub-cache/",
+                "~/Library/Caches/com.google.flutter/"
+            ]),
             PathEnv(name: "Go Modules", paths: [
                 "~/go/bin/",
                 "~/go/pkg/mod/"
@@ -1660,10 +1688,27 @@ struct PathLibrary {
                 "~/.stack/global-project/",
                 "~/.stack/snapshots/"
             ]),
+            PathEnv(name: "Hugging Face", paths: [
+                "~/.cache/huggingface/hub/",
+                "~/.cache/huggingface/datasets/",
+                "~/.cache/huggingface/"
+            ]),
             PathEnv(name: "IntelliJ IDEA", paths: [
                 "~/Library/Application Support/JetBrains/",
                 "~/Library/Caches/JetBrains/",
                 "~/Library/Logs/JetBrains/"
+            ]),
+            PathEnv(name: "iOS Backups", paths: [
+                "~/Library/Application Support/MobileSync/Backup/"
+            ]),
+            PathEnv(name: "jenv / JDKs", paths: [
+                "~/.jenv/versions/",
+                "~/Library/Java/JavaVirtualMachines/"
+            ]),
+            PathEnv(name: "LM Studio", paths: [
+                "~/.cache/lm-studio/",
+                "~/.lmstudio/models/",
+                "~/Library/Application Support/lm-studio/models/"
             ]),
             PathEnv(name: "Maven", paths: [
                 "~/.m2/"
@@ -1679,6 +1724,11 @@ struct PathLibrary {
                 "~/.nvm/",
                 "~/Library/pnpm/store",
                 "~/.bun/install/cache"
+            ]),
+            PathEnv(name: "Ollama", paths: [
+                "~/.ollama/models/",
+                "~/.ollama/logs/",
+                "~/.ollama/history"
             ]),
             PathEnv(name: "Pip", paths: [
                 "~/Library/Caches/pip/"
@@ -1699,13 +1749,32 @@ struct PathLibrary {
                 "~/.gem/",
                 "~/.gem/ruby/*/"
             ]),
+            PathEnv(name: "Rustup", paths: [
+                "~/.rustup/toolchains/",
+                "~/.rustup/downloads/",
+                "~/.rustup/tmp/"
+            ]),
             PathEnv(name: "Swift", paths: [
                 "~/.swiftpm/"
+            ]),
+            PathEnv(name: "Tauri", paths: [
+                "~/Library/Caches/tauri/",
+                "~/.tauri/"
             ]),
             PathEnv(name: "Uv", paths: [
                 "~/.cache/uv/",
                 "~/.config/uv/",
                 "~/.local/share/uv/"
+            ]),
+            PathEnv(name: "Vagrant", paths: [
+                "~/.vagrant.d/boxes/",
+                "~/.vagrant.d/tmp/",
+                "~/.vagrant.d/gems/"
+            ]),
+            PathEnv(name: "Volta", paths: [
+                "~/.volta/tools/",
+                "~/.volta/cache/",
+                "~/.volta/log/"
             ]),
             PathEnv(name: "VS Code", paths: [
                 "~/Library/Application Support/Code/",
